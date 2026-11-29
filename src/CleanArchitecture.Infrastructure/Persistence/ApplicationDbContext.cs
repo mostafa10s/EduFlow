@@ -1,17 +1,24 @@
 ﻿
+using CleanArchitecture.Application.Interfaces;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using CleanArchitecture.Domain.Common;
+using System.Linq.Expressions;
 
 namespace CleanArchitecture.Infrastructure.Persistence;
 
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
+    private readonly ICurrentUserService _currentUser;
+    public long? CurrentTenantId => _currentUser.TenantId;
     public ApplicationDbContext(
-        DbContextOptions<ApplicationDbContext> options)
+        DbContextOptions<ApplicationDbContext> options,
+        ICurrentUserService currentUser)
         : base(options)
     {
+        _currentUser = currentUser;
     }
 
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
@@ -85,5 +92,32 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .HasForeignKey(x => x.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+        ApplyTenantQueryFilters(builder);
+    }
+    private void ApplyTenantQueryFilters(ModelBuilder builder)
+    {
+        foreach (var entityType in builder.Model.GetEntityTypes())
+        {
+            if (typeof(ITenantEntity).IsAssignableFrom(entityType.ClrType))
+            {
+                var method = typeof(ApplicationDbContext)
+                    .GetMethod(
+                        nameof(SetTenantQueryFilter),
+                        System.Reflection.BindingFlags.NonPublic |
+                        System.Reflection.BindingFlags.Static)!
+                    .MakeGenericMethod(entityType.ClrType);
+
+                method.Invoke(this, new object[] { builder });
+            }
+        }
+    }
+
+    private static void SetTenantQueryFilter<TEntity>(
+        ModelBuilder builder)
+        where TEntity : class, ITenantEntity
+    {
+        builder.Entity<TEntity>()
+            .HasQueryFilter(x =>
+                CurrentTenantIdForFilter == x.TenantId);
     }
 }

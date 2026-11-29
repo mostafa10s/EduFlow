@@ -13,7 +13,7 @@ public record CreateTenantCommand(
 ) : IRequest<OperationResult<long>>;
 
 
-public class CreateTenantCommandHandler
+public class CreateTenantCommandHandler  
     : IRequestHandler<CreateTenantCommand, OperationResult<long>>
 {
     private readonly ITenantService _tenantService;

@@ -14,4 +14,8 @@ public interface ITenantService
     Task<IList<Tenant>> GetMyTenantsAsync(
     string userId,
     CancellationToken cancellationToken);
+    Task<Tenant?> GetTenantByIdAsync(
+    long tenantId,
+    string userId,
+    CancellationToken cancellationToken);
 }

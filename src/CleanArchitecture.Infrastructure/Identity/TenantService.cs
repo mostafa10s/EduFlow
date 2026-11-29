@@ -80,4 +80,22 @@ public class TenantService : ITenantService
             .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
     }
+    public async Task<Tenant?> GetTenantByIdAsync(
+    long tenantId,
+    string userId,
+    CancellationToken cancellationToken)
+    {
+        return await _context.TenantMembers
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.UserId == userId &&
+                x.IsActive)
+            .Join(
+                _context.Tenants.Where(x => x.IsActive),
+                member => member.TenantId,
+                tenant => tenant.Id,
+                (member, tenant) => tenant)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }
