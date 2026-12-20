@@ -5,10 +5,9 @@ using CleanArchitecture.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using CleanArchitecture.Domain.Common;
-using System.Linq.Expressions;
+using System.Reflection;
 
 namespace CleanArchitecture.Infrastructure.Persistence;
-
 public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 {
     private readonly ICurrentUserService _currentUser;
@@ -29,7 +28,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         base.OnModelCreating(builder);
 
-        // User Profile
         builder.Entity<UserProfile>(entity =>
         {
             entity.HasKey(x => x.Id);
@@ -53,7 +51,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        // Tenant
         builder.Entity<Tenant>(entity =>
         {
             entity.HasKey(x => x.Id);
@@ -70,7 +67,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                 .IsUnique();
         });
 
-        // Tenant Member
         builder.Entity<TenantMember>(entity =>
         {
             entity.HasKey(x => x.Id);
@@ -94,6 +90,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         });
         ApplyTenantQueryFilters(builder);
     }
+
     private void ApplyTenantQueryFilters(ModelBuilder builder)
     {
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -101,23 +98,24 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             if (typeof(ITenantEntity).IsAssignableFrom(entityType.ClrType))
             {
                 var method = typeof(ApplicationDbContext)
-                    .GetMethod(
-                        nameof(SetTenantQueryFilter),
-                        System.Reflection.BindingFlags.NonPublic |
-                        System.Reflection.BindingFlags.Static)!
-                    .MakeGenericMethod(entityType.ClrType);
+     .GetMethod(
+         nameof(SetTenantQueryFilter),
+         BindingFlags.NonPublic | BindingFlags.Instance)!
+     .MakeGenericMethod(entityType.ClrType);
 
                 method.Invoke(this, new object[] { builder });
             }
         }
     }
 
-    private static void SetTenantQueryFilter<TEntity>(
+    private void SetTenantQueryFilter<TEntity>(
         ModelBuilder builder)
         where TEntity : class, ITenantEntity
     {
         builder.Entity<TEntity>()
             .HasQueryFilter(x =>
-                CurrentTenantIdForFilter == x.TenantId);
+                CurrentTenantId.HasValue &&
+                x.TenantId == CurrentTenantId.Value);
     }
+  
 }
