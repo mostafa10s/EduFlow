@@ -1,0 +1,4 @@
+2026-12-06 12:53:45.438 +02:00 [INF] HTTP GET /swagger/index.html responded 200 in 148.4461 ms
+2026-12-06 12:53:45.662 +02:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 7.6562 ms
+2026-12-06 13:08:38.363 +02:00 [INF] HTTP GET /swagger/index.html responded 200 in 83.9279 ms
+2026-12-06 13:08:38.599 +02:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 4.7661 ms

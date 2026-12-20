@@ -1,6 +1,7 @@
 using CleanArchitecture.Application.Interfaces;
 using CleanArchitecture.Infrastructure.Identity;
 using CleanArchitecture.Infrastructure.Persistence;
+using CleanArchitecture.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -37,7 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityService, IdentityService>();
         services.AddScoped<ITenantService, TenantService>();
         services.AddScoped<ISlugService, SlugService>();
-
+        services.AddScoped<ITenantMembershipService, TenantMembershipService>();
         return services;
     }
 }

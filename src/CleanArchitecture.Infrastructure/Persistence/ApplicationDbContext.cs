@@ -91,6 +91,49 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
         ApplyTenantQueryFilters(builder);
     }
 
+
+    private void ApplyTenantRules()
+    {
+        var tenantId = CurrentTenantId;
+
+        if (!tenantId.HasValue)
+            throw new UnauthorizedAccessException(
+                "No active tenant selected.");
+
+        var entries = ChangeTracker
+            .Entries<ITenantEntity>();
+
+        foreach (var entry in entries)
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    entry.Entity.TenantId = tenantId.Value;
+                    break;
+
+                case EntityState.Modified:
+                case EntityState.Deleted:
+
+                    var originalTenantId = entry
+                        .Property(x => x.TenantId)
+                        .OriginalValue;
+
+                    var currentTenantId = entry
+                        .Property(x => x.TenantId)
+                        .CurrentValue;
+
+                    if (originalTenantId != tenantId.Value ||
+                        currentTenantId != tenantId.Value)
+                    {
+                        throw new UnauthorizedAccessException(
+                            "You cannot modify data from another tenant.");
+                    }
+
+                    break;
+            }
+        }
+    }
+
     private void ApplyTenantQueryFilters(ModelBuilder builder)
     {
         foreach (var entityType in builder.Model.GetEntityTypes())
@@ -107,7 +150,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             }
         }
     }
+    public override int SaveChanges()
+    {
+        ApplyTenantRules();
 
+        return base.SaveChanges();
+    }
+
+    public override Task<int> SaveChangesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        ApplyTenantRules();
+
+        return base.SaveChangesAsync(cancellationToken);
+    }
     private void SetTenantQueryFilter<TEntity>(
         ModelBuilder builder)
         where TEntity : class, ITenantEntity

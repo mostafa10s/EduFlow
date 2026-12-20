@@ -1,0 +1,2 @@
+2026-12-05 14:40:20.084 +02:00 [INF] HTTP GET /swagger/index.html responded 200 in 400.1681 ms
+2026-12-05 14:40:20.888 +02:00 [INF] HTTP GET /swagger/v1/swagger.json responded 200 in 17.9964 ms

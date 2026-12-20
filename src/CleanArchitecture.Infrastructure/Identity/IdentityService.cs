@@ -80,21 +80,27 @@ public class IdentityService : IIdentityService
         }
 
     }
-    public async Task<string?> GetTenantRoleAsync(
-    string userId,
-    long tenantId,
-    CancellationToken cancellationToken)
-    {
-        var membership = await _context.TenantMembers
-            .AsNoTracking()
-            .FirstOrDefaultAsync(
-                x => x.UserId == userId
-                     && x.TenantId == tenantId
-                     && x.IsActive,
-                cancellationToken);
 
-        return membership?.Role.ToString();
+    public async Task<string?> GetTenantRoleAsync(
+        string userId,
+        long tenantId,
+        CancellationToken cancellationToken)
+    {
+        return await _context.TenantMembers
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userId &&
+                x.TenantId == tenantId &&
+                x.IsActive)
+            .Join(
+                _context.Tenants.Where(x => x.IsActive),
+                member => member.TenantId,
+                tenant => tenant.Id,
+                (member, tenant) => member.Role)
+            .Select(role => role.ToString())
+            .FirstOrDefaultAsync(cancellationToken);
     }
+
     public async Task<IList<string>> GetUserRolesAsync(
        string userId,
        CancellationToken cancellationToken)
