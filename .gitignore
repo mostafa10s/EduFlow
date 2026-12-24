@@ -52,3 +52,4 @@ appsettings.Development.json
 # Build artifacts
 publish/
 artifacts/
+/src/CleanArchitecture.Api/Logs/log-20261224.txt
